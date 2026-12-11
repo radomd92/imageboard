@@ -5,6 +5,7 @@ services:
       dockerfile: go_api/Dockerfile
     restart: unless-stopped
     env_file: .env
+    user: "${MEDIA_UID:-1000}:${MEDIA_GID:-1000}"
     environment:
       IMAGEBOARD_MEDIA_ROOT: /srv/media
     volumes:
@@ -31,6 +32,7 @@ services:
     build: ./index_worker
     restart: unless-stopped
     env_file: .env
+    user: "${MEDIA_UID:-1000}:${MEDIA_GID:-1000}"
     environment:
       IMAGEBOARD_MEDIA_ROOT: /srv/media
       INDEX_BATCH_SIZE: 500
@@ -59,7 +61,11 @@ services:
     security_opt: [no-new-privileges:true]
 
   nginx:
-    build: ./nginx_file_server
+    build:
+      context: ./nginx_file_server
+      args:
+        MEDIA_UID: "${MEDIA_UID:-1000}"
+        MEDIA_GID: "${MEDIA_GID:-1000}"
     restart: unless-stopped
     depends_on:
       - app

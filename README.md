@@ -14,7 +14,7 @@ The `embedding-worker` service builds vectors in the background, with a short pa
 
 ## Deploy
 
-1. Copy `.env.example` to `.env`; set strong database password, health token, media mount path, and TLS certificate paths.
+1. Copy `.env.example` to `.env`; set strong database password, health token, media mount path, and TLS certificate paths. Leave `MEDIA_UID` / `MEDIA_GID` at the media mount owner; `prepare_media.sh` updates them if needed.
 2. Provision the persistent volume and shared network once, then start the independent PostgreSQL deployment.
 
    ```bash
@@ -42,6 +42,14 @@ The `embedding-worker` service builds vectors in the background, with a short pa
    ```
 
 Media stays outside containers. `IMAGEBOARD_MEDIA_ROOT=/srv/photos` mounts host `/srv/photos` read-only at Nginx `/srv/media`; Nginx serves it at `https://host:8443/media/...`.
+
+Containers run as the UID/GID that owns the media mount (`MEDIA_UID` / `MEDIA_GID`). This is required for encrypted volumes that mount owner-only, such as Veracrypt with `fmask=0077,dmask=0077`: otherwise nginx workers and the Go services cannot traverse the mount, and media requests return 404. After mounting or remounting the volume, run:
+
+```bash
+./prepare_media.sh
+```
+
+The script validates read access without opening media files, updates `MEDIA_UID` / `MEDIA_GID` in `.env` when needed, and rebuilds/recreates the nginx, app, index-worker, and tor services. Tor is recreated because it shares nginx's network namespace. Use `--check` to validate without changes or `--no-restart` to update `.env` only.
 
 ## Async indexing
 
